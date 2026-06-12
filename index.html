@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>ليالي الفرات - كاشير</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+direction:rtl;
+background:linear-gradient(135deg,#dff6ff,#b3e5ff);
+}
+
+header{
+background:linear-gradient(90deg,#1e88e5,#1565c0);
+color:white;
+padding:12px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+font-weight:bold;
+}
+
+header button{
+background:white;
+color:#1565c0;
+border:none;
+padding:6px 10px;
+border-radius:8px;
+cursor:pointer;
+}
+
+.page{display:none;padding:10px;}
+.active{display:block;}
+
+.container{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:10px;
+}
+
+.item{
+background:white;
+border-radius:12px;
+padding:10px;
+text-align:center;
+cursor:pointer;
+box-shadow:0 3px 6px rgba(0,0,0,0.1);
+position:relative;
+}
+
+.price{color:#1565c0;font-weight:bold;}
+
+.count{
+position:absolute;
+top:5px;
+left:5px;
+background:red;
+color:white;
+width:20px;
+height:20px;
+border-radius:50%;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:12px;
+}
+
+.cart{
+position:fixed;
+bottom:0;
+left:0;
+right:0;
+background:white;
+padding:10px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+box-shadow:0 -2px 10px rgba(0,0,0,0.2);
+}
+
+button{
+background:#1565c0;
+color:white;
+border:none;
+padding:10px;
+border-radius:8px;
+cursor:pointer;
+}
+
+input{
+width:100%;
+padding:10px;
+margin:8px 0;
+border-radius:8px;
+border:1px solid #ccc;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+background:white;
+}
+
+th,td{
+border:1px solid #ddd;
+padding:8px;
+text-align:center;
+}
+
+.box{
+background:white;
+padding:10px;
+margin:10px 0;
+border-radius:10px;
+box-shadow:0 2px 5px rgba(0,0,0,0.1);
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div>🍽️ ليالي الفرات</div>
+<button onclick="openAdmin()">👨‍💼 مسؤول</button>
+</header>
+
+<!-- MENU -->
+<div id="menuPage" class="page active">
+
+<div class="container" id="menu"></div>
+
+<div class="cart">
+<div>المجموع: <span id="total">0</span> د</div>
+<div>
+<button onclick="goNext()">➡️ التالي</button>
+<button onclick="goBackMenu()">↩️ رجوع</button>
+</div>
+</div>
+
+</div>
+
+<!-- CUSTOMER -->
+<div id="customerPage" class="page">
+
+<h3>بيانات الزبون</h3>
+<input id="custName" placeholder="اسم الزبون">
+<input id="custPhone" placeholder="رقم الهاتف">
+
+<button onclick="printBill()">🖨️ طباعة الفاتورة</button>
+<button onclick="goBackCustomer()">↩️ رجوع</button>
+
+</div>
+
+<!-- ADMIN -->
+<div id="adminPage" class="page">
+
+<h3>📋 سجل الطلبات</h3>
+
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>الطلب</th>
+<th>المجموع</th>
+</tr>
+</thead>
+<tbody id="ordersTable"></tbody>
+</table>
+
+<button onclick="clearOrders()" style="background:red;margin-top:10px;">
+🗑️ حذف السجل
+</button>
+
+<button onclick="goBackAdmin()" style="margin-top:10px;">
+↩️ رجوع
+</button>
+
+<div class="box">
+<h3>🍗 قسم المندي</h3>
+<div id="mandiTotal">0</div>
+</div>
+
+<div class="box">
+<h3>🍖 قسم الكباب</h3>
+<div id="kebabTotal">0</div>
+</div>
+
+<div class="box">
+<h3>🍕 الوجبات السريعة</h3>
+<div id="fastTotal">0</div>
+</div>
+
+</div>
+
+<script>
+
+/* 🟢 MENU DATA */
+const items = [
+{name:"صينية مندي لحم", price:16000,type:"mandi"},
+{name:"نفر مندي لحم", price:8000,type:"mandi"},
+{name:"دجاجة مندي", price:20000,type:"mandi"},
+{name:"نص دجاجة مندي", price:10000,type:"mandi"},
+{name:"ربع دجاج مندي", price:5000,type:"mandi"},
+{name:"دجاجة شوي", price:12000,type:"mandi"},
+{name:"نص دجاجة شوي", price:6000,type:"mandi"},
+{name:"ربع دجاج شوي", price:3500,type:"mandi"},
+
+{name:"كيلو كباب", price:19000,type:"kebab"},
+{name:"نص كيلو كباب", price:9500,type:"kebab"},
+{name:"نفر كباب", price:5000,type:"kebab"},
+{name:"نص نفر كباب", price:3500,type:"kebab"},
+
+{name:"بيتزا كبير", price:8000,type:"fast"},
+{name:"بيتزا وسط", price:6000,type:"fast"},
+{name:"بيتزا صغير", price:3000,type:"fast"},
+{name:"بركر دبل", price:2000,type:"fast"},
+{name:"بركر عادي", price:1000,type:"fast"},
+{name:"صاج دجاج", price:2000,type:"fast"},
+{name:"وجبة صاج دجاج", price:3000,type:"fast"},
+{name:"صاج فلافل", price:1000,type:"fast"},
+{name:"وجبة صاج فلافل", price:1500,type:"fast"},
+{name:"زنكر", price:2000,type:"fast"},
+{name:"ريزو", price:3000,type:"fast"},
+{name:"وجبة كنتاكي", price:7000,type:"fast"},
+{name:"نص وجبة كنتاكي", price:3500,type:"fast"},
+{name:"فنكر دبل", price:1000,type:"fast"},
+{name:"فنكر عادي", price:500,type:"fast"},
+{name:"بيبسي", price:500,type:"fast"}
+];
+
+let cart = {};
+let orders = JSON.parse(localStorage.getItem("orders") || "[]");
+let orderNo = orders.length + 1;
+
+/* 🟢 MENU */
+function renderMenu(){
+let box=document.getElementById("menu");
+
+items.forEach((item,i)=>{
+cart[i]=0;
+
+box.innerHTML+=`
+<div class="item" onclick="addItem(${i})">
+<div>${item.name}</div>
+<div class="price">${item.price}</div>
+<div class="count" id="c${i}">0</div>
+</div>`;
+});
+}
+
+function addItem(i){
+cart[i]++;
+document.getElementById("c"+i).innerText=cart[i];
+updateTotal();
+}
+
+function updateTotal(){
+let total=0;
+items.forEach((item,i)=>{
+total+=item.price*cart[i];
+});
+document.getElementById("total").innerText=total;
+}
+
+/* 🟢 NAVIGATION */
+function goNext(){
+document.getElementById("menuPage").classList.remove("active");
+document.getElementById("customerPage").classList.add("active");
+}
+
+function goBackMenu(){
+location.reload();
+}
+
+function goBackCustomer(){
+document.getElementById("customerPage").classList.remove("active");
+document.getElementById("menuPage").classList.add("active");
+}
+
+/* 🟢 PRINT + SAVE (FIXED DATA STRUCTURE) */
+function printBill(){
+
+let name=document.getElementById("custName").value;
+let phone=document.getElementById("custPhone").value;
+
+let bill="";
+let total=0;
+let cleanItems=[];
+
+items.forEach((item,i)=>{
+if(cart[i]>0){
+
+let qty = cart[i];
+let sum = item.price * qty;
+
+cleanItems.push({
+name:item.name,
+price:item.price,
+qty:qty,
+type:item.type
+});
+
+bill+=`${item.name} x${qty} = ${sum}<br>`;
+total+=sum;
+}
+});
+
+orders.push({
+id:orderNo++,
+items:cleanItems,
+total:total
+});
+
+localStorage.setItem("orders",JSON.stringify(orders));
+
+let win=window.open("","");
+
+win.document.write(`
+<h2>🍽️ ليالي الفرات</h2>
+رقم الوصل: ${orderNo-1}
+<hr>
+${bill}
+<hr>
+<b>المجموع: ${total}</b>
+<hr>
+الزبون: ${name}<br>
+الهاتف: ${phone}
+`);
+
+win.print();
+
+location.reload();
+}
+
+/* 🟢 ADMIN */
+function openAdmin(){
+let pass=prompt("رمز المسؤول");
+if(pass!="22222"){alert("خطأ");return;}
+
+document.getElementById("menuPage").classList.remove("active");
+document.getElementById("adminPage").classList.add("active");
+
+renderOrders();
+calcTotals();
+}
+
+function goBackAdmin(){
+document.getElementById("adminPage").classList.remove("active");
+document.getElementById("menuPage").classList.add("active");
+}
+
+/* 🟢 ORDERS TABLE */
+function renderOrders(){
+let t=document.getElementById("ordersTable");
+t.innerHTML="";
+
+orders.forEach(o=>{
+
+let text="";
+o.items.forEach(i=>{
+text+=`${i.name} x${i.qty} = ${i.price*i.qty}<br>`;
+});
+
+t.innerHTML+=`
+<tr>
+<td>${o.id}</td>
+<td>${text}</td>
+<td>${o.total}</td>
+</tr>`;
+});
+}
+
+/* 🟢 CLEAR */
+function clearOrders(){
+orders=[];
+localStorage.removeItem("orders");
+renderOrders();
+calcTotals();
+}
+
+/* 🟢 FIXED CALCULATION (100% ACCURATE) */
+function calcTotals(){
+
+let mandi=0;
+let kebab=0;
+let fast=0;
+
+orders.forEach(o=>{
+o.items.forEach(i=>{
+
+let sum = i.price * i.qty;
+
+if(i.type=="mandi") mandi += sum;
+if(i.type=="kebab") kebab += sum;
+if(i.type=="fast") fast += sum;
+
+});
+});
+
+document.getElementById("mandiTotal").innerText = mandi;
+document.getElementById("kebabTotal").innerText = kebab;
+document.getElementById("fastTotal").innerText = fast;
+
+}
+
+renderMenu();
+
+</script>
+
+</body>
+</html>
